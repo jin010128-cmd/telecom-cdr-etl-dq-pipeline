@@ -1,0 +1,44 @@
+# 手动触发：在真实数据上对比旧版 SQL 与重构后管道的耗时，并核对两者结果一致
+name: sql-benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "用于测试的日期"
+        default: "2013-11-04"
+      runs:
+        description: "重复次数"
+        default: "3"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 下载并测试
+        env:
+          D: ${{ inputs.date }}
+          N: ${{ inputs.runs }}
+        run: |
+          bash scripts/extract.sh "$D" dataverse
+          ./scripts/benchmark.sh "$D" "$N"
+      - name: 提交测试结果
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/benchmark.csv
+          git diff --cached --quiet || { git commit -m "bench: SQL 重构性能对比 ${{ inputs.date }}"; git pull --rebase; git push; }

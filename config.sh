@@ -1,0 +1,9 @@
+# 管道配置：所有脚本共用。可以用同名环境变量覆盖。
+DATAVERSE_URL="${DATAVERSE_URL:-https://dataverse.harvard.edu}"
+DATASET_DOI="${DATASET_DOI:-doi:10.7910/DVN/EGZHFV}"      # Telecom Italia「Telecommunications - SMS, Call, Internet - MI」
+DATA_FIRST_DAY="${DATA_FIRST_DAY:-2013-11-01}"             # 数据集覆盖的第一天
+DATA_LAST_DAY="${DATA_LAST_DAY:-2014-01-01}"               # 数据集覆盖的最后一天
+EXPECTED_SQUARES="${EXPECTED_SQUARES:-10000}"              # 米兰网格数（100 x 100）
+EXPECTED_INTERVALS="${EXPECTED_INTERVALS:-144}"            # 每天 10 分钟时段数
+VOLUME_TOLERANCE="${VOLUME_TOLERANCE:-0.30}"               # 日量相对前 7 日均值的允许偏离
+DOWNLOAD_RETRIES="${DOWNLOAD_RETRIES:-3}"

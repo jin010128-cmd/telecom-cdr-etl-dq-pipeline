@@ -1,0 +1,63 @@
+# 定时增量同步：每天在 GitHub 提供的 Ubuntu 服务器上运行一次，处理水位线的下一天，
+# 并把更新后的报表和水位线提交回仓库。也可以手动触发，补跑指定日期区间。
+name: daily-sync
+
+on:
+  schedule:
+    - cron: "23 1 * * *"        # 每天 UTC 01:23（北京时间 09:23）
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "补跑开始日期 YYYY-MM-DD（留空 = 增量模式 --next）"
+        required: false
+      end:
+        description: "补跑结束日期 YYYY-MM-DD（留空 = 与开始日期相同）"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pipeline               # 与本地 flock 锁作用相同：同一时间只跑一个任务
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: 运行管道
+        env:                     # 输入通过环境变量传入，由脚本校验日期格式
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: |
+          if [ -n "$START" ]; then
+            ./run_pipeline.sh --start "$START" --end "${END:-$START}"
+          else
+            ./run_pipeline.sh --next
+          fi
+
+      - name: 提交报表与水位线
+        if: always()             # 质量阻断时也要提交质量检查结果
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports state
+          if git diff --cached --quiet; then echo "无变化"; exit 0; fi
+          git commit -m "data: 日报更新至 $(cat state/watermark.txt 2>/dev/null || echo 无)"
+          git pull --rebase && git push
+
+      - name: 上传运行日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ github.run_id }}
+          path: logs/
+          retention-days: 14
