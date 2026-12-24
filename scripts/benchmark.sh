@@ -7,12 +7,17 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
 source config.sh; source scripts/lib.sh
 d=$1; n=${2:-3}
 [[ -s "data/raw/${d}.txt" ]] || { log ERROR "缺少 data/raw/${d}.txt"; exit 1; }
+mkdir -p data/staging data/clean data/out reports
 out="reports/benchmark.csv"
 [[ -s "$out" ]] || echo "date,version,run,seconds,raw_rows" > "$out"
 rows=$(wc -l < "data/raw/${d}.txt")
 args=(--date "$d" --root "$ROOT" --expected-squares "$EXPECTED_SQUARES" --quiet)
 
-timeit() { local t0 t1; t0=$(date +%s.%N); "$@" >/dev/null; t1=$(date +%s.%N); python3 -c "print(round($t1-$t0,2))"; }
+timeit() {  # 计时；被测命令失败时整个脚本退出，避免记录无效耗时
+  local t0 t1; t0=$(date +%s.%N)
+  "$@" >/dev/null || { log ERROR "[benchmark] 命令失败：$*"; exit 1; }
+  t1=$(date +%s.%N); python3 -c "print(round($t1-$t0,2))"
+}
 
 for i in $(seq 1 "$n"); do
   s=$(timeit python3 scripts/run_sql.py sql/legacy/report_legacy.sql "${args[@]}")
