@@ -1,2 +1,3 @@
 run_id,date,finished_at,seconds,source,raw_rows,clean_rows,dq_warn,dq_fail,status
 20261224082125_2013-11-01,2013-11-01,2026-12-24T08:21:29,4,kaggle,2307307,0,4,0,SUCCESS
+20261224083745_2013-11-01,2013-11-01,2026-12-24T08:37:51,6,kaggle,1891928,1891928,0,0,SUCCESS
