@@ -26,7 +26,8 @@ def fetch_file_list():
             CACHE.write_text(json.dumps(files))
             return files
         except urllib.error.HTTPError as e:
-            body = e.read()[:300].decode("utf-8", "replace").replace("\n", " ")
+            import re
+            body = re.sub(r"<[^>]+>|\s+", " ", e.read()[:4000].decode("utf-8", "replace")).strip()[:400]
             print(f"获取文件列表失败（第 {attempt} 次）：HTTP {e.code}，响应：{body}", file=sys.stderr)
             time.sleep(10 * attempt)
         except Exception as e:  # 网络错误时重试
