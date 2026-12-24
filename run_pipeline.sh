@@ -34,6 +34,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ -n "$MODE" ]] || usage
+if [[ -z "${EXPECTED_INTERVALS:-}" ]]; then
+  if [[ "$SOURCE" == kaggle ]]; then EXPECTED_INTERVALS=24; else EXPECTED_INTERVALS=144; fi
+fi
 
 trap 'log ERROR "第 ${LINENO} 行命令失败：${BASH_COMMAND}"' ERR
 

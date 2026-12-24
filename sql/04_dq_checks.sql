@@ -27,8 +27,8 @@ SELECT
 
 -- 前 7 个有数据的日期（不含当天）作为稳定性基线
 CREATE TEMP TABLE base AS
-SELECT avg(records) AS avg_records, avg(internet_total) AS avg_internet, count(*) AS n
-FROM (SELECT * FROM hist_daily WHERE CAST(date AS DATE) < DATE '{{DATE}}'
+SELECT avg(TRY_CAST(records AS DOUBLE)) AS avg_records, avg(TRY_CAST(internet_total AS DOUBLE)) AS avg_internet, count(*) AS n
+FROM (SELECT * FROM hist_daily WHERE CAST(date AS DATE) < DATE '{{DATE}}' AND TRY_CAST(records AS DOUBLE) > 0
       ORDER BY date DESC LIMIT 7);
 
 CREATE TEMP TABLE res AS
@@ -55,7 +55,7 @@ WITH c AS (
     UNION ALL SELECT 'C07', '一致性', '当地日期与文件日期不一致的记录占比', round(off_day_rows / nullif(clean_rows, 0), 6), '<= 1%',
            CASE WHEN off_day_rows / nullif(clean_rows, 0) <= 0.01 THEN 'PASS' ELSE 'WARN' END, 'warning',
            off_day_rows || ' 行，不计入当天报表' FROM m
-    UNION ALL SELECT 'C08', '完整性', '覆盖的 10 分钟时段数', intervals, '= {{EXPECTED_INTERVALS}}',
+    UNION ALL SELECT 'C08', '完整性', '覆盖的时段数', intervals, '= {{EXPECTED_INTERVALS}}',
            CASE WHEN intervals = {{EXPECTED_INTERVALS}} THEN 'PASS' ELSE 'WARN' END, 'warning', '' FROM m
     UNION ALL SELECT 'C09', '完整性', '上报网格覆盖率', round(squares / {{EXPECTED_SQUARES}}, 4), '>= 99%',
            CASE WHEN squares / {{EXPECTED_SQUARES}} >= 0.99 THEN 'PASS' ELSE 'WARN' END, 'warning',
@@ -76,10 +76,10 @@ FROM c;
 
 COPY (SELECT * FROM res ORDER BY check_id) TO '{{OUT}}/dq_results.csv' (HEADER);
 
--- 异常明细：缺失时段、无记录网格（最多 50 个）、主键冲突（最多 50 组）
+-- 异常明细：缺失时段（时段长度 = 1440 / 每日应有时段数 分钟）、无记录网格（最多 50 个）、主键冲突（最多 50 组）
 COPY (
     WITH expected_iv AS (
-        SELECT unnest(generate_series(TIMESTAMP '{{DATE}} 00:00:00', TIMESTAMP '{{DATE}} 23:50:00', INTERVAL 10 MINUTE)) AS iv
+        SELECT unnest(generate_series(TIMESTAMP '{{DATE}} 00:00:00', TIMESTAMP '{{DATE}} 23:59:59', INTERVAL (1440 // {{EXPECTED_INTERVALS}}) MINUTE)) AS iv
     ),
     missing_iv AS (
         SELECT 'missing_interval' AS type, strftime(iv, '%H:%M') AS object, '该时段无任何记录' AS detail
