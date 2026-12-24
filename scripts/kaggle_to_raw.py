@@ -7,7 +7,8 @@ import duckdb
 
 src, dst = sys.argv[1], sys.argv[2]
 con = duckdb.connect()
-cols = {c.lower(): c for c in con.execute(f"SELECT * FROM read_csv('{src}', header=true, all_varchar=true) LIMIT 0").fetchdf().columns}
+cur = con.execute(f"SELECT * FROM read_csv('{src}', header=true, all_varchar=true) LIMIT 0")
+cols = {d[0].lower(): d[0] for d in cur.description}
 need = ["datetime", "cellid", "countrycode", "smsin", "smsout", "callin", "callout", "internet"]
 missing = [c for c in need if c not in cols]
 if missing:
