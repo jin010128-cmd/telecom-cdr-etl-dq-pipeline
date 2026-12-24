@@ -33,6 +33,7 @@ case "$source" in
     log INFO "[extract] 下载 ${file_name}（id=${file_id}，预期 ${expected_size} 字节）"
     # --retry-all-errors：网络抖动或服务端 5xx 都重试；--fail：HTTP 错误时返回非零
     curl --fail --location --silent --show-error \
+         -A "${HTTP_USER_AGENT:-Mozilla/5.0 (compatible; cdr-etl-pipeline/1.0)}" \
          --retry "$DOWNLOAD_RETRIES" --retry-delay 10 --retry-all-errors \
          --connect-timeout 30 --max-time 1800 \
          -o "$tmp" "${DATAVERSE_URL}/api/access/datafile/${file_id}?format=original"
