@@ -12,7 +12,13 @@ Telecom Italia 公开的米兰话单汇总数据（Telecom Italia Big Data Chall
 - 粒度：米兰 100 × 100 网格（约 235 米见方）× 10 分钟时段 × 对端国家码
 - 字段：网格编号、时段起点（UTC 毫秒时间戳）、国家码、短信收/发、通话收/发、上网流量（运营商按比例缩放后的活动量）；字段为空表示该时段没有这类活动
 
-原始数据不入库，运行时从 Dataverse 下载。仓库里的 `reports/` 是由管道生成的汇总报表，按 ODbL 许可同样开放。
+原始数据不入库，运行时下载。支持三种来源（`--source` 或环境变量 `PIPELINE_SOURCE`）：
+
+| 来源 | 说明 |
+|---|---|
+| `dataverse` | 原始发布地址。Harvard Dataverse 会拒绝 GitHub Actions 等云服务器的访问（HTTP 403），适合在本地电脑运行 |
+| `kaggle` | Kaggle 上的同一份数据镜像（`marcodena/mobile-phone-activity`，带表头 CSV），由 `scripts/kaggle_to_raw.py` 转换为原始格式后进入同一流程；需要 Kaggle API 凭证。定时任务使用这个来源 |
+| `local:<目录>` | 读取本地已有文件，测试时使用 |仓库里的 `reports/` 是由管道生成的汇总报表，按 ODbL 许可同样开放。
 
 ## 流程
 
@@ -93,8 +99,15 @@ bash tests/run_tests.sh                                   # 模拟数据端到�
 
 退出码：0 成功；1 步骤失败；2 参数错误；3 已有任务在运行；5 严重质量问题，报表未发布。
 
-在 Google Colab 中运行（Colab 本身是 Linux 环境）：
+在 Google Colab 中运行（Colab 本身是 Linux 环境）：先在 Colab 左侧“密钥”里添加 `KAGGLE_USERNAME` 和 `KAGGLE_KEY`，然后：
 
+```python
+import os
+from google.colab import userdata
+os.environ["KAGGLE_USERNAME"] = userdata.get("KAGGLE_USERNAME")
+os.environ["KAGGLE_KEY"] = userdata.get("KAGGLE_KEY")
+os.environ["PIPELINE_SOURCE"] = "kaggle"
+```
 ```bash
 !git clone https://github.com/jin010128-cmd/telecom-cdr-etl-dq-pipeline.git
 %cd telecom-cdr-etl-dq-pipeline
@@ -103,13 +116,15 @@ bash tests/run_tests.sh                                   # 模拟数据端到�
 !cat reports/REPORT.md
 ```
 
+GitHub Actions 定时任务需要在仓库 Settings → Secrets and variables → Actions 中添加同名的两个 Secret，并在 Settings → Actions → General 中把 Workflow permissions 设为 Read and write。
+
 ## 目录
 
 ```
 ├── run_pipeline.sh          主入口
 ├── config.sh                数据源、阈值等配置
 ├── crontab.example          cron 定时示例
-├── scripts/                 下载、SQL 执行、发布、报告、性能对比
+├── scripts/                 下载、格式转换、SQL 执行、发布、报告、性能对比
 ├── sql/                     01 原始层 / 02 清洗层 / 03 报表层 / 04 质量检查；legacy/ 为重构前写法
 ├── tests/                   模拟数据生成与端到端测试
 ├── reports/                 管道生成的累计报表、质量结果、运行历史、REPORT.md

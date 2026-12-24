@@ -18,6 +18,11 @@ concurrency:
   group: pipeline
   cancel-in-progress: false
 
+env:                            # 数据从 Kaggle 镜像下载；凭证存放在仓库 Secrets，日志中自动打码
+  PIPELINE_SOURCE: kaggle
+  KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+  KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+
 jobs:
   bench:
     runs-on: ubuntu-latest
@@ -34,7 +39,7 @@ jobs:
           D: ${{ inputs.date }}
           N: ${{ inputs.runs }}
         run: |
-          bash scripts/extract.sh "$D" dataverse
+          bash scripts/extract.sh "$D" "$PIPELINE_SOURCE"
           ./scripts/benchmark.sh "$D" "$N"
       - name: 提交测试结果
         run: |

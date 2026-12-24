@@ -7,3 +7,5 @@ EXPECTED_SQUARES="${EXPECTED_SQUARES:-10000}"              # 米兰网格数（1
 EXPECTED_INTERVALS="${EXPECTED_INTERVALS:-144}"            # 每天 10 分钟时段数
 VOLUME_TOLERANCE="${VOLUME_TOLERANCE:-0.30}"               # 日量相对前 7 日均值的允许偏离
 DOWNLOAD_RETRIES="${DOWNLOAD_RETRIES:-3}"
+KAGGLE_DATASET="${KAGGLE_DATASET:-marcodena/mobile-phone-activity}"   # Kaggle 上的同一份米兰话单数据镜像
+PIPELINE_SOURCE="${PIPELINE_SOURCE:-dataverse}"            # 默认数据来源：dataverse | kaggle | local:<目录>

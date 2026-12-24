@@ -21,6 +21,11 @@ concurrency:
   group: pipeline               # 与本地 flock 锁作用相同：同一时间只跑一个任务
   cancel-in-progress: false
 
+env:                            # 数据从 Kaggle 镜像下载；凭证存放在仓库 Secrets，日志中自动打码
+  PIPELINE_SOURCE: kaggle
+  KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+  KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+
 jobs:
   run:
     runs-on: ubuntu-latest

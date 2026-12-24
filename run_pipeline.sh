@@ -6,7 +6,7 @@
 #   ./run_pipeline.sh --start 2013-11-01 --end 2013-11-07
 #   ./run_pipeline.sh --next                         增量模式：处理水位线的下一天（供定时任务调用）
 # 选项：
-#   --source dataverse | local:<目录>                数据来源，默认从 Harvard Dataverse 下载
+#   --source dataverse | kaggle | local:<目录>       数据来源，默认取环境变量 PIPELINE_SOURCE，否则 dataverse
 #   --keep-raw                                       处理后保留原始文件（默认删除以节省磁盘）
 #
 # 退出码：0 成功 / 1 步骤失败 / 2 参数错误 / 3 已有任务在运行 / 5 数据质量严重问题，报表未发布
@@ -17,7 +17,7 @@ cd "$ROOT"
 source config.sh
 source scripts/lib.sh
 
-SOURCE="dataverse"; KEEP_RAW=0; MODE=""; START=""; END=""
+SOURCE="$PIPELINE_SOURCE"; KEEP_RAW=0; MODE=""; START=""; END=""
 
 usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
