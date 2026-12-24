@@ -47,7 +47,7 @@ case "$source" in
     # 需要 Kaggle API 凭证：环境变量 KAGGLE_USERNAME / KAGGLE_KEY，或 ~/.kaggle/kaggle.json
     command -v kaggle >/dev/null || { log ERROR "[extract] 缺少 kaggle 命令（pip install kaggle）"; exit 1; }
     kdir="$ROOT/data/raw/_kaggle_${d}"; rm -rf "$kdir"; mkdir -p "$kdir"
-    name=$(kaggle datasets files -d "$KAGGLE_DATASET" --page-size 200 2>/dev/null | awk -v d="$d" 'index($1, d) {print $1; exit}')
+    name=$(kaggle datasets files -d "$KAGGLE_DATASET" --page-size 200 2>/dev/null | awk -v d="$d" 'index($1, "sms-call-internet") && index($1, d) {print $1; exit}')
     [[ -n "$name" ]] || { log ERROR "[extract] Kaggle 数据集 ${KAGGLE_DATASET} 中找不到 ${d} 的文件"; exit 1; }
     log INFO "[extract] 从 Kaggle 下载 ${name}"
     for i in $(seq 1 "$DOWNLOAD_RETRIES"); do
@@ -65,7 +65,8 @@ normalize "$tmp"
 # Kaggle 镜像是带表头的 CSV（datetime, CellID, ...），统一转换为原始格式：制表符分隔、UTC 毫秒时间戳
 if head -1 "$tmp" | grep -qiE 'cellid|datetime'; then
   log INFO "[extract] 检测到 Kaggle CSV 格式，转换为原始格式"
-  python3 "$ROOT/scripts/kaggle_to_raw.py" "$tmp" "${tmp}.conv" && mv "${tmp}.conv" "$tmp"
+  python3 "$ROOT/scripts/kaggle_to_raw.py" "$tmp" "${tmp}.conv" || { log ERROR "[extract] 格式转换失败"; rm -f "$tmp" "${tmp}.conv"; exit 1; }
+  mv "${tmp}.conv" "$tmp"
 fi
 lines=$(wc -l < "$tmp")
 [[ "$lines" -gt 0 ]] || { log ERROR "[extract] 文件为空"; rm -f "$tmp"; exit 1; }

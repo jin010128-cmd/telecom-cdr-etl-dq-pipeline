@@ -53,7 +53,8 @@ def main():
         prev = int((day - timedelta(minutes=10)).astimezone(timezone.utc).timestamp() * 1000)
         rows += [[s, prev, 39, 1, 1, 1, 1, 5] for s in range(1, 101)]
     rnd.shuffle(rows)
-    lines = ["\t".join("" if x == "" else str(x) for x in r) for r in rows]
+    sep = "," if "garbled" in faults else "\t"   # 上游格式变化：分隔符变成逗号，整份文件无法解析
+    lines = [sep.join("" if x == "" else str(x) for x in r) for r in rows]
     if "garbage" in faults:
         lines += ["corrupted line", "", "abc\tdef"]
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)

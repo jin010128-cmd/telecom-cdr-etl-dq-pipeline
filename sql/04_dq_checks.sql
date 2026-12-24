@@ -33,11 +33,13 @@ FROM (SELECT * FROM hist_daily WHERE CAST(date AS DATE) < DATE '{{DATE}}'
 
 CREATE TEMP TABLE res AS
 WITH c AS (
-    SELECT 'C01' id, '完整性' dim, '当天原始记录数 > 0' name,
-           raw_rows::DOUBLE v, '> 0' thr,
-           CASE WHEN raw_rows > 0 THEN 'PASS' ELSE 'FAIL' END st, 'critical' sev, '' note FROM m
-    UNION ALL SELECT 'C02', '有效性', '无法解析的记录占比', round(unparseable / nullif(raw_rows, 0), 6), '<= 0.1%',
-           CASE WHEN unparseable / nullif(raw_rows, 0) <= 0.001 THEN 'PASS' ELSE 'WARN' END, 'warning',
+    SELECT 'C01' id, '完整性' dim, '当天有效记录数 > 0' name,
+           day_rows::DOUBLE v, '> 0' thr,
+           CASE WHEN day_rows > 0 THEN 'PASS' ELSE 'FAIL' END st, 'critical' sev, '原始 ' || raw_rows || ' 行' note FROM m
+    UNION ALL SELECT 'C02', '有效性', '无法解析的记录占比', round(unparseable / nullif(raw_rows, 0), 6), '<= 0.1%（> 5% 阻断）',
+           CASE WHEN unparseable / nullif(raw_rows, 0) > 0.05 THEN 'FAIL'
+                WHEN unparseable / nullif(raw_rows, 0) > 0.001 THEN 'WARN' ELSE 'PASS' END,
+           CASE WHEN unparseable / nullif(raw_rows, 0) > 0.05 THEN 'critical' ELSE 'warning' END,
            unparseable || ' 行' FROM m
     UNION ALL SELECT 'C03', '有效性', '网格编号超出范围的记录数', sq_out_of_range, '= 0',
            CASE WHEN sq_out_of_range = 0 THEN 'PASS' ELSE 'WARN' END, 'warning', '' FROM m

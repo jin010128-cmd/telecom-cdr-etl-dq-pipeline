@@ -1,5 +1,12 @@
 """根据 reports/ 下的累计报表生成 REPORT.md 和图表（运行概况、质量矩阵、近期指标）。"""
 import argparse, csv
+
+
+def f(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return 0.0
 from collections import defaultdict
 from pathlib import Path
 import matplotlib
@@ -39,20 +46,20 @@ def main():
         L += ["## 日度指标（最近 7 天）", "", "| 日期 | 有效记录 | 活跃网格 | 时段数 | 短信 | 通话 | 流量 | 国际通话占比 | 流量高峰 |",
               "|---|---|---|---|---|---|---|---|---|"]
         for r in kpi[-7:]:
-            L.append(f"| {r['date']} | {int(float(r['records'])):,} | {r['active_squares']} | {r['intervals']} | "
-                     f"{float(r['sms_total']):,.0f} | {float(r['calls_total']):,.0f} | {float(r['internet_total']):,.0f} | "
-                     f"{float(r['intl_call_share']):.1%} | {r['peak_internet_hour']}:00 |")
+            L.append(f"| {r['date']} | {int(f(r['records'])):,} | {r['active_squares']} | {r['intervals']} | "
+                     f"{f(r['sms_total']):,.0f} | {f(r['calls_total']):,.0f} | {f(r['internet_total']):,.0f} | "
+                     f"{f(r['intl_call_share']):.1%} | {r['peak_internet_hour']}:00 |")
         x = [r["date"][5:] for r in kpi]
         fig, ax = plt.subplots(1, 2, figsize=(11, 3.4))
-        ax[0].plot(x, [float(r["records"]) / 1e6 for r in kpi], marker="o", color="#1f5f8b")
+        ax[0].plot(x, [f(r["records"]) / 1e6 for r in kpi], marker="o", color="#1f5f8b")
         ax[0].set_title("Valid records per day (million)")
-        ax[1].plot(x, [float(r["internet_total"]) / 1e6 for r in kpi], marker="o", color="#2a9d8f")
+        ax[1].plot(x, [f(r["internet_total"]) / 1e6 for r in kpi], marker="o", color="#2a9d8f")
         ax[1].set_title("Internet activity per day (million units)")
         warn_dates = {d for d, c in by_date.items() if any(s in ("WARN", "FAIL") for k, s in c.items() if k in ("C10", "C11"))}
         for i, r in enumerate(kpi):
             if r["date"] in warn_dates:
                 for axis, key, scale in ((ax[0], "records", 1e6), (ax[1], "internet_total", 1e6)):
-                    axis.scatter(x[i], float(r[key]) / scale, s=90, facecolors="none", edgecolors="#d62828", linewidths=2)
+                    axis.scatter(x[i], f(r[key]) / scale, s=90, facecolors="none", edgecolors="#d62828", linewidths=2)
         for axis in ax:
             axis.tick_params(axis="x", rotation=60, labelsize=7); axis.grid(alpha=.3)
         fig.tight_layout(); fig.savefig(charts / "daily_trend.png", dpi=130); plt.close(fig)
@@ -63,7 +70,7 @@ def main():
         h = sorted((r for r in hourly if r["date"] == last), key=lambda r: int(r["hour"]))
         fig, ax = plt.subplots(figsize=(8, 3.2))
         for key, c in (("internet", "#2a9d8f"), ("calls", "#1f5f8b"), ("sms", "#e9c46a")):
-            v = [float(r[key]) for r in h]; mx = max(v) or 1
+            v = [f(r[key]) for r in h]; mx = max(v) or 1
             ax.plot([int(r["hour"]) for r in h], [y / mx for y in v], label=key, color=c, marker=".")
         ax.set_title(f"Hourly profile on {last} (scaled to daily peak = 1)"); ax.set_xticks(range(0, 24, 2))
         ax.legend(); ax.grid(alpha=.3); fig.tight_layout(); fig.savefig(charts / "hourly_profile.png", dpi=130); plt.close(fig)
